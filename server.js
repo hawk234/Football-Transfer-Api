@@ -34,6 +34,19 @@ const updatePlayer = async (player) => {
     return null;
 };
 
+const deletePlayer = async (id) => {
+    const data = await fs.promises.readFile(players_path, 'utf-8');
+    const players = JSON.parse(data || '[]');
+    const index = players.findIndex(p => p.id == id);
+    
+    if (index !== -1) {
+        const deletedPlayer = players.splice(index, 1)[0];
+        await fs.promises.writeFile(players_path, JSON.stringify(players, null, 2));
+        return deletedPlayer;
+    }
+    return null;
+};
+
 const server = http.createServer(async (req, res) => {
     if(req.url == '/api/players' && req.method == 'GET') {
         const data = await fs.promises.readFile(players_path, 'utf-8');
@@ -95,6 +108,17 @@ const server = http.createServer(async (req, res) => {
             }
         });
     }
+    else if(req.url.startsWith('/api/players/') && req.method == 'DELETE') {
+        (async () => {
+            const playerID = req.url.split('/')[3];
+            const result = await deletePlayer(parseInt(playerID));
+            if (result) {
+                sendResponse(res, 200, result);
+            } else {
+                sendResponse(res, 404, 'Player Not Found', 'text/plain');
+            }
+        })();
+    }
     else {
         sendResponse(res, 404, 'Not Found', 'text/plain');
     }
@@ -108,4 +132,5 @@ server.listen(PORT, () => {
     console.log('  GET    /api/players/:id');
     console.log('  POST   /api/players');
     console.log('  PUT    /api/players/:id');
+    console.log('  DELETE /api/players/:id');
 });
